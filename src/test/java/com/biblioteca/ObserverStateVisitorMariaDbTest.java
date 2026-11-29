@@ -119,6 +119,7 @@ class ObserverStateVisitorMariaDbTest {
         mvc.perform(get("/libros/"+id).with(user(repo.usuarioPorId(b).email()))).andExpect(status().isOk())
                 .andExpect(model().attribute("puedePrestar",true)).andExpect(model().attribute("puedeReservar",false));
         mvc.perform(get("/admin/catalogo/resumen").with(user(email))).andExpect(status().isForbidden());
+        jdbc.update("UPDATE usuarios SET rol='ADMIN' WHERE email=?",email);
         mvc.perform(get("/admin/catalogo/resumen").with(user(email).roles("ADMIN"))).andExpect(status().isOk())
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("Libros sin archivo disponible")));
     }

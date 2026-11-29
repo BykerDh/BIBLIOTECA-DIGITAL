@@ -18,7 +18,16 @@ import org.springframework.web.util.DisconnectedClientHelper;
 public class ErroresController {
     @ModelAttribute("administrador")
     public boolean administrador(Authentication auth) {
-        return auth!=null && auth.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
+        return auth!=null && auth.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN") || a.getAuthority().equals("ROLE_SUPERADMIN"));
+    }
+    @ModelAttribute("superadministrador")
+    public boolean superadministrador(Authentication auth) {
+        return auth!=null && auth.getAuthorities().stream().anyMatch(a->a.getAuthority().equals("ROLE_SUPERADMIN"));
+    }
+    @ExceptionHandler(org.springframework.security.access.AccessDeniedException.class)
+    @ResponseStatus(HttpStatus.FORBIDDEN)
+    public String denegado(Model model) {
+        model.addAttribute("mensaje","Tu cuenta no tiene permiso para realizar esta accion.");return "error-app";
     }
     @ExceptionHandler(IOException.class)
     public ModelAndView archivoInterrumpido(IOException error,HttpServletResponse respuesta) {

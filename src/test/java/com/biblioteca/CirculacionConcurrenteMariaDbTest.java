@@ -2,6 +2,7 @@ package com.biblioteca;
 
 import static org.junit.jupiter.api.Assertions.*;
 import com.biblioteca.patterns.behavioral.observer.*;
+import com.biblioteca.patterns.structural.facade.BibliotecaFacade;
 import com.biblioteca.repository.BibliotecaRepository;
 import com.biblioteca.service.*;
 import java.time.LocalDateTime;
@@ -22,6 +23,7 @@ class CirculacionConcurrenteMariaDbTest {
     @Autowired BibliotecaRepository repo;
     @Autowired CatalogoService catalogo;
     @Autowired PrestamoReservaService circulacion;
+    @Autowired BibliotecaFacade biblioteca;
     @Autowired SuscripcionService suscripciones;
     @Autowired PlatformTransactionManager manager;
     @Autowired JdbcTemplate jdbc;
@@ -59,7 +61,7 @@ class CirculacionConcurrenteMariaDbTest {
             List<Future<Boolean>> resultados=new ArrayList<>();
             for (long id:usuarios) resultados.add(executor.submit(() -> {
                 barrera.await(10,TimeUnit.SECONDS);
-                try { circulacion.prestar(id,libro);return true; }
+                try { biblioteca.prestar(id,libro);return true; }
                 catch (IllegalStateException sinCupo) { return false; }
             }));
             int exitos=0;for (var resultado:resultados) if (resultado.get(20,TimeUnit.SECONDS)) exitos++;
@@ -68,7 +70,7 @@ class CirculacionConcurrenteMariaDbTest {
             resultados.clear();
             for (int i=0;i<2;i++) resultados.add(executor.submit(() -> {
                 barrera.await(10,TimeUnit.SECONDS);
-                try { circulacion.devolver(prestamo.usuarioId(),prestamo.id());return true; }
+                try { biblioteca.devolver(prestamo.usuarioId(),prestamo.id());return true; }
                 catch (IllegalArgumentException yaDevuelto) { return false; }
             }));
             exitos=0;for (var resultado:resultados) if (resultado.get(20,TimeUnit.SECONDS)) exitos++;

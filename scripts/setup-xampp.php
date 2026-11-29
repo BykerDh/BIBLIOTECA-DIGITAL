@@ -2,8 +2,24 @@
 declare(strict_types=1);
 
 $localFile = dirname(__DIR__) . DIRECTORY_SEPARATOR . '.local.env.ps1';
+// Completa instalaciones nuevas o anteriores sin sobrescribir sus credenciales.
+function conSuperadministrador(string $content): string {
+    $email = preg_match('/^\$env:LIBRARY_SUPERADMIN_EMAIL\s*=/m', $content) === 1;
+    $password = preg_match('/^\$env:LIBRARY_SUPERADMIN_PASSWORD\s*=/m', $content) === 1;
+    if ($email !== $password) {
+        throw new RuntimeException('La configuracion del superadministrador esta incompleta. Revisa ambos valores en .local.env.ps1.');
+    }
+    if ($email) return $content;
+    return $content . "\r\n\$env:LIBRARY_SUPERADMIN_EMAIL='superadmin@biblioteca.local'\r\n"
+        . "\$env:LIBRARY_SUPERADMIN_PASSWORD='" . bin2hex(random_bytes(16)) . "'\r\n";
+}
 if (is_file($localFile)) {
-    echo "La configuracion local ya existe.\n";
+    $current = file_get_contents($localFile);
+    if ($current === false) throw new RuntimeException('No se pudo leer la configuracion local.');
+    $updated = conSuperadministrador($current);
+    if ($updated !== $current && file_put_contents($localFile, $updated, LOCK_EX) === false)
+        throw new RuntimeException('No se pudo completar la configuracion del superadministrador.');
+    echo "Configuracion local lista. Se conservaron las credenciales existentes.\n";
     exit(0);
 }
 
@@ -38,7 +54,7 @@ $content = "\$env:DB_URL='jdbc:mariadb://127.0.0.1:3306/biblioteca_digital'\r\n"
     . "\$env:DB_PASSWORD='$dbPassword'\r\n"
     . "\$env:LIBRARY_ADMIN_EMAIL='admin@biblioteca.local'\r\n"
     . "\$env:LIBRARY_ADMIN_PASSWORD='$adminPassword'\r\n";
-if (file_put_contents($localFile, $content, LOCK_EX) === false) {
+if (file_put_contents($localFile, conSuperadministrador($content), LOCK_EX) === false) {
     fwrite(STDERR, "Cuenta creada, pero no se pudo guardar la configuracion local.\n");
     exit(1);
 }

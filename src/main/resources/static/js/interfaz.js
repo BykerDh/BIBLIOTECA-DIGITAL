@@ -29,3 +29,10 @@ document.querySelectorAll('[data-password]').forEach(boton => {
         boton.setAttribute('aria-pressed', String(mostrar));
     });
 });
+
+// Confirmacion de acciones sensibles; los permisos se comprueban tambien en el servidor.
+document.querySelectorAll('form[data-confirm]').forEach(form => {
+    form.addEventListener('submit', event => {
+        if (!window.confirm(form.dataset.confirm)) event.preventDefault();
+    });
+});

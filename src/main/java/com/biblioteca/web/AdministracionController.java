@@ -15,7 +15,8 @@ import org.springframework.web.multipart.MultipartFile;
 @RequestMapping("/admin")
 public class AdministracionController {
     private final CatalogoService catalogo;
-    public AdministracionController(CatalogoService catalogo) { this.catalogo=catalogo; }
+    private final com.biblioteca.service.GestionCatalogoService gestion;
+    public AdministracionController(CatalogoService catalogo,com.biblioteca.service.GestionCatalogoService gestion) { this.catalogo=catalogo;this.gestion=gestion; }
     @GetMapping("/libros/nuevo") public String nuevo(Model model) { return "admin-libro"; }
     @GetMapping("/libros/{id}/editar")
     public String editar(@PathVariable long id,Model model) {
@@ -28,32 +29,23 @@ public class AdministracionController {
                           @RequestParam(required=false) String isbn,@RequestParam(required=false) String editorial,
                           @RequestParam(required=false) Integer paginas,@RequestParam String accesoMinimo,
                           @RequestParam int licencias,@RequestParam(required=false) Long version) {
-        if (id==null) id=catalogo.crear(titulo,autor,genero,idioma,descripcion,isbn,editorial,paginas,accesoMinimo,licencias);
-        else {
-            if (version==null) throw new IllegalArgumentException("Recarga la ficha antes de guardar");
-            catalogo.actualizar(id,version,titulo,autor,genero,idioma,descripcion,isbn,editorial,paginas,accesoMinimo,licencias);
-        }
+        id=gestion.guardar(id,version,titulo,autor,genero,idioma,descripcion,isbn,editorial,paginas,accesoMinimo,licencias);
         return "redirect:/admin/libros/"+id+"/editar?guardado";
     }
     @PostMapping("/libros/{id}/deshacer")
     public String deshacer(@PathVariable long id,@RequestParam long version) {
-        catalogo.deshacer(id,version);
+        gestion.deshacer(id,version);
         return "redirect:/admin/libros/"+id+"/editar?restaurado";
     }
     @PostMapping("/libros/{id}/archivo")
     public String subir(@PathVariable long id,@RequestParam String formato,@RequestParam MultipartFile archivo) throws IOException {
-        catalogo.subirArchivo(id,formato,archivo);
+        gestion.subir(id,formato,archivo);
         return "redirect:/admin/libros/"+id+"/editar?archivo";
     }
     @PostMapping("/libros/{id}/clonar")
     public String clonar(@PathVariable long id,@RequestParam String titulo) {
-        long nuevo=catalogo.clonar(id,titulo);
+        long nuevo=gestion.clonar(id,titulo);
         return "redirect:/admin/libros/"+nuevo+"/editar?clonado";
-    }
-    @PostMapping("/libros/{id}/retirar")
-    public String retirar(@PathVariable long id) {
-        catalogo.desactivar(id);
-        return "redirect:/libros?retirado";
     }
     @GetMapping("/colecciones")
     public String colecciones(Model model) {
@@ -67,12 +59,12 @@ public class AdministracionController {
     }
     @PostMapping("/colecciones")
     public String crearColeccion(@RequestParam String nombre,@RequestParam(required=false) Long padreId) {
-        catalogo.crearColeccion(nombre,padreId);
+        gestion.crearColeccion(nombre,padreId);
         return "redirect:/admin/colecciones?creada";
     }
     @PostMapping("/colecciones/asignar")
     public String asignar(@RequestParam long coleccionId,@RequestParam long libroId) {
-        catalogo.agregarLibro(coleccionId,libroId);
+        gestion.asignar(coleccionId,libroId);
         return "redirect:/admin/colecciones?asignado";
     }
 }

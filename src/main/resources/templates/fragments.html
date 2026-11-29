@@ -5,6 +5,7 @@
   <meta name="theme-color" content="#183e35"><title th:text="${titulo} + ' | Biblioteca UTS'">Biblioteca UTS</title>
   <link rel="icon" type="image/svg+xml" th:href="@{/images/favicon.svg}">
   <link rel="stylesheet" th:href="@{/css/app.css}">
+  <link rel="stylesheet" th:href="@{/css/superadmin.css}">
   <script defer th:src="@{/js/interfaz.js}"></script>
 </head>
 <body>
@@ -24,6 +25,7 @@
       <a data-nav="/recomendaciones" th:href="@{/recomendaciones}">Para ti</a>
       <a data-nav="/mi-cuenta" th:href="@{/mi-cuenta}">Mi cuenta</a>
       <a th:if="${administrador}" data-nav="/admin" th:href="@{/admin/gestion}">Administración</a>
+      <a th:if="${superadministrador}" data-nav="/superadmin" th:href="@{/superadmin}">Superadministración</a>
     </nav>
     <form th:action="@{/logout}" method="post" class="logout"><input th:replace="~{fragments :: csrf}"><button type="submit" title="Cerrar sesión" aria-label="Cerrar sesión"><i class="bi bi-box-arrow-right" aria-hidden="true"></i></button></form>
   </div>

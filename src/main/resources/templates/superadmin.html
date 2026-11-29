@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Superadministración')}"></head>
+<body>
+<header th:replace="~{fragments :: cabecera}"></header>
+<main id="contenido" class="shell page super-panel">
+  <section class="super-hero"><div><span class="eyebrow">BIBLIOTECA UTS · SUPERADMINISTRACIÓN</span><h1>Cuida el espacio de todos.</h1><p>Gestiona los accesos, establece las reglas de la biblioteca y consulta el registro de cada decisión.</p></div><div class="super-seal" aria-hidden="true"><i class="bi bi-shield"></i></div></section>
+  <dl class="super-stats"><div><dt>Cuentas registradas</dt><dd th:text="${resumen.cuentas}"></dd></div><div><dt>Administradores activos</dt><dd th:text="${resumen.administradores}"></dd></div><div><dt>Cuentas suspendidas</dt><dd th:text="${resumen.suspendidas}"></dd></div><div><dt>Libros en catálogo</dt><dd th:text="${resumen.libros}"></dd></div></dl>
+  <nav class="super-nav" aria-label="Secciones de superadministración">
+    <a th:href="@{/superadmin}" th:attr="aria-current=${seccion == 'inicio' ? 'page' : null}">Vista general</a>
+    <a th:href="@{/superadmin/cuentas}" th:attr="aria-current=${seccion == 'cuentas' ? 'page' : null}">Cuentas y permisos</a>
+    <a th:href="@{/superadmin/planes}" th:attr="aria-current=${seccion == 'planes' ? 'page' : null}">Reglas de los planes</a>
+    <a th:href="@{/superadmin/catalogo}" th:attr="aria-current=${seccion == 'catalogo' or seccion == 'libro' ? 'page' : null}">Control del catálogo</a>
+    <a th:href="@{/superadmin/auditoria}" th:attr="aria-current=${seccion == 'auditoria' ? 'page' : null}">Auditoría</a>
+  </nav>
+  <div class="alert" role="status" th:if="${exito}" th:text="${exito}"></div>
+
+  <section th:if="${seccion == 'inicio'}">
+    <div class="super-grid">
+      <a class="super-feature" th:href="@{/superadmin/cuentas}"><i class="bi bi-shield" aria-hidden="true"></i><h2>Accesos bajo control</h2><p>Asigna administradores, retira sus permisos o suspende cuentas conservando su historial.</p><span class="text-link">Gestionar cuentas ↗</span></a>
+      <a class="super-feature" th:href="@{/superadmin/planes}"><i class="bi bi-book-half" aria-hidden="true"></i><h2>Reglas para leer mejor</h2><p>Define la duración de los nuevos préstamos y los límites de cada plan de lectura.</p><span class="text-link">Configurar planes ↗</span></a>
+      <a class="super-feature" th:href="@{/superadmin/catalogo}"><i class="bi bi-collection" aria-hidden="true"></i><h2>Un catálogo cuidado</h2><p>Controla las licencias simultáneas, el acceso Básico o Premium y el retiro de libros.</p><span class="text-link">Supervisar catálogo ↗</span></a>
+      <a class="super-feature" th:href="@{/superadmin/auditoria}"><i class="bi bi-journal-bookmark" aria-hidden="true"></i><h2>Cada decisión, registrada</h2><p>Consulta responsables, fechas y motivos. Descarga la actividad en un reporte de Excel.</p><span class="text-link">Consultar auditoría ↗</span></a>
+    </div>
+    <p class="super-note">Esta es la única cuenta de superadministración. Está protegida frente a suspensión y cambio de rol. Los administradores conservan la gestión diaria de fichas, archivos, colecciones y reportes.</p>
+  </section>
+
+  <section th:if="${seccion == 'cuentas'}">
+    <div class="super-section-title"><div><h2>Las personas de la biblioteca.</h2><p><span th:text="${cuentas.total}"></span> cuentas encontradas. Los cambios de rol o estado cierran sus sesiones abiertas.</p></div></div>
+    <form class="super-search" method="get"><input name="q" th:value="${q}" maxlength="200" placeholder="Buscar por nombre, correo o rol" aria-label="Buscar cuentas"><button class="btn secondary" type="submit">Buscar</button></form>
+    <div class="empty" th:if="${#lists.isEmpty(cuentas.filas)}">No hay cuentas con esta búsqueda.</div>
+    <article class="super-account" th:each="c : ${cuentas.filas}">
+      <div class="super-account-head"><div class="super-person"><strong th:text="${c.nombre}"></strong><small th:text="${c.email}"></small></div><div class="super-tags"><span class="pill" th:text="${c.rol == 'SUPERADMIN' ? 'Superadministrador' : (c.rol == 'ADMIN' ? 'Administrador' : 'Usuario')}"></span><span class="pill" th:classappend="${c.activo ? 'status-active' : 'status-paused'}" th:text="${c.activo ? 'Activa' : 'Suspendida'}"></span></div></div>
+      <p class="super-protected" th:if="${c.rol == 'SUPERADMIN'}">Cuenta protegida · No se puede suspender ni cambiar su rol.</p>
+      <details th:if="${c.rol != 'SUPERADMIN'}"><summary>Gestionar permisos y estado</summary><div class="grid two form-grid">
+        <form class="super-form-box" th:if="${c.activo}" th:action="@{/superadmin/cuentas/{id}/rol(id=${c.id})}" method="post"><input th:replace="~{fragments :: csrf}"><input type="hidden" name="version" th:value="${c.version}"><h3>Cambiar permisos</h3><div class="field"><label th:for="'rol-'+${c.id}">Nuevo rol</label><select name="rol" th:id="'rol-'+${c.id}"><option th:value="${c.rol == 'ADMIN' ? 'USER' : 'ADMIN'}" th:text="${c.rol == 'ADMIN' ? 'Usuario: retirar permisos administrativos' : 'Administrador: permitir gestión diaria'}"></option></select></div><div class="field"><label th:for="'razon-rol-'+${c.id}">Motivo del cambio</label><textarea name="motivo" th:id="'razon-rol-'+${c.id}" minlength="5" maxlength="300" rows="2" required></textarea></div><button class="btn secondary" type="submit">Guardar nuevo rol</button></form>
+        <div class="super-form-box" th:unless="${c.activo}"><h3>Cuenta suspendida</h3><p class="meta">Reactiva primero la cuenta para poder cambiar sus permisos.</p></div>
+        <form class="super-form-box" th:action="@{/superadmin/cuentas/{id}/estado(id=${c.id})}" method="post" th:attr="data-confirm=${c.activo ? '¿Suspender esta cuenta y cerrar sus sesiones abiertas?' : '¿Reactivar esta cuenta?'}"><input th:replace="~{fragments :: csrf}"><input type="hidden" name="version" th:value="${c.version}"><input type="hidden" name="activo" th:value="${!c.activo}"><h3 th:text="${c.activo ? 'Suspender acceso' : 'Restablecer acceso'}"></h3><p class="meta">Sus préstamos, reservas y demás registros se conservan.</p><div class="field"><label th:for="'razon-estado-'+${c.id}">Motivo de la decisión</label><textarea name="motivo" th:id="'razon-estado-'+${c.id}" minlength="5" maxlength="300" rows="2" required></textarea></div><button class="btn" th:classappend="${c.activo ? 'danger' : 'secondary'}" type="submit" th:text="${c.activo ? 'Suspender cuenta' : 'Reactivar cuenta'}"></button></form>
+      </div></details>
+    </article>
+    <nav class="page-actions" aria-label="Páginas de cuentas"><a class="btn secondary" th:if="${cuentas.pagina > 0}" th:href="@{/superadmin/cuentas(q=${q},pagina=${cuentas.pagina - 1})}">← Anterior</a><span class="meta" th:text="'Página ' + ${cuentas.pagina + 1}"></span><a class="btn secondary" th:if="${(cuentas.pagina + 1) * cuentas.tamano < cuentas.total}" th:href="@{/superadmin/cuentas(q=${q},pagina=${cuentas.pagina + 1})}">Siguiente →</a></nav>
+  </section>
+
+  <section th:if="${seccion == 'planes'}">
+    <div class="super-section-title"><div><h2>Un plan, reglas claras.</h2><p>Configura los límites que se aplican a las nuevas operaciones.</p></div></div>
+    <div class="super-grid super-plans"><form class="panel" th:each="p : ${politicas}" th:action="@{/superadmin/planes/{codigo}(codigo=${p.codigo})}" method="post"><input th:replace="~{fragments :: csrf}"><input type="hidden" name="version" th:value="${p.version}"><div class="super-plan-heading"><h2 th:text="${p.nombre}"></h2><span class="pill" th:text="${p.codigo}"></span></div>
+      <div class="field"><label th:for="'dias-'+${p.codigo}">Días de cada nuevo préstamo</label><input th:id="'dias-'+${p.codigo}" name="dias" type="number" min="1" max="365" th:value="${p.dias}" required></div>
+      <div class="field"><label th:for="'prestamos-'+${p.codigo}">Préstamos activos por lector</label><input th:id="'prestamos-'+${p.codigo}" name="prestamos" type="number" min="1" max="100" th:value="${p.prestamos}" required></div>
+      <div class="field"><label th:for="'reservas-'+${p.codigo}">Reservas pendientes por lector</label><input th:id="'reservas-'+${p.codigo}" name="reservas" type="number" min="1" max="100" th:value="${p.reservas}" required></div>
+      <div class="field"><label th:for="'motivo-'+${p.codigo}">Motivo del ajuste</label><textarea th:id="'motivo-'+${p.codigo}" name="motivo" minlength="5" maxlength="300" rows="2" required></textarea></div><button class="btn" type="submit">Guardar reglas</button></form></div>
+    <p class="super-note">Las fechas de vencimiento ya concedidas no cambian. Si reduces un límite, se conservan los préstamos y reservas existentes; el lector deberá quedar por debajo del nuevo límite antes de solicitar otros. El rol administrativo no reemplaza el plan de lectura.</p>
+  </section>
+
+  <section th:if="${seccion == 'catalogo'}" class="report-panel">
+    <div class="report-toolbar"><div><span class="eyebrow">DISPONIBILIDAD Y ACCESO</span><h2>Control del catálogo</h2><p><span th:text="${resultado.total}"></span> libros encontrados</p></div><a class="btn secondary" th:href="@{/admin/gestion/libros}">Reportes del catálogo ↗</a></div>
+    <form class="super-search report-search" method="get"><input name="q" th:value="${q}" maxlength="200" placeholder="Buscar libro, autor o género" aria-label="Buscar en el catálogo"><button class="btn secondary" type="submit">Buscar</button></form>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Control de libros"><table><thead><tr><th scope="col">Libro</th><th scope="col">Autor</th><th scope="col">Acceso</th><th scope="col">Licencias</th><th scope="col">Estado</th><th scope="col">Acciones</th></tr></thead><tbody><tr th:each="f : ${resultado.filas}"><td th:text="${f.texto[1]}"></td><td th:text="${f.texto[2]}"></td><td th:text="${f.texto[5]}"></td><td th:text="${f.texto[6]}"></td><td><span class="pill" th:text="${f.texto[8]}"></span></td><td class="super-table-actions"><a class="table-action" th:if="${f.texto[8] == 'ACTIVO'}" th:href="@{/superadmin/libros/{id}(id=${f.id})}">Gestionar ↗</a><span class="meta" th:unless="${f.texto[8] == 'ACTIVO'}">Historial conservado</span></td></tr></tbody></table><div class="empty" th:if="${#lists.isEmpty(resultado.filas)}">No hay libros con esta búsqueda.</div></div>
+    <nav class="page-actions" aria-label="Páginas del catálogo"><a class="btn secondary" th:if="${resultado.pagina > 0}" th:href="@{/superadmin/catalogo(q=${q},pagina=${resultado.pagina - 1})}">← Anterior</a><span class="meta" th:text="'Página ' + ${resultado.pagina + 1}"></span><a class="btn secondary" th:if="${(resultado.pagina + 1) * resultado.tamano < resultado.total}" th:href="@{/superadmin/catalogo(q=${q},pagina=${resultado.pagina + 1})}">Siguiente →</a></nav>
+  </section>
+
+  <section th:if="${seccion == 'libro'}" class="super-controls">
+    <div class="super-section-title"><div><h2 th:text="${libro.titulo}"></h2><p th:text="${libro.autor}"></p></div><a class="text-link" th:href="@{/superadmin/catalogo}">← Volver al catálogo</a></div>
+    <div class="super-grid"><form class="panel" th:action="@{/superadmin/libros/{id}/politica(id=${libro.id})}" method="post"><input th:replace="~{fragments :: csrf}"><input type="hidden" name="version" th:value="${version}"><h2>Condiciones de lectura</h2><div class="field"><label for="licencias">Licencias simultáneas</label><input id="licencias" name="licencias" type="number" min="1" max="100000" th:value="${libro.licencias}" required></div><div class="field"><label for="plan">Plan mínimo de acceso</label><select id="plan" name="plan"><option value="BASICO" th:selected="${libro.accesoMinimo == 'BASICO'}">Básico</option><option value="PREMIUM" th:selected="${libro.accesoMinimo == 'PREMIUM'}">Premium</option></select></div><div class="field"><label for="motivo-politica">Motivo del cambio</label><textarea id="motivo-politica" name="motivo" minlength="5" maxlength="300" rows="2" required></textarea></div><button class="btn" type="submit">Guardar condiciones</button></form>
+    <div class="panel"><h2>Retirar de la biblioteca</h2><p class="meta">El libro dejará de aparecer en el catálogo. Sus archivos y movimientos históricos se conservan. No se permite retirarlo mientras tenga préstamos activos.</p><form class="danger-zone" th:action="@{/superadmin/libros/{id}/retirar(id=${libro.id})}" method="post" data-confirm="¿Retirar este libro del catálogo? Se conservará su historial."><input th:replace="~{fragments :: csrf}"><input type="hidden" name="version" th:value="${version}"><div class="field"><label for="motivo-retiro">Motivo del retiro</label><textarea id="motivo-retiro" name="motivo" minlength="5" maxlength="300" rows="2" required></textarea></div><button class="btn danger" type="submit">Retirar del catálogo</button></form><p class="super-note">Para cambiar título, autor o archivos utiliza la <a th:href="@{/admin/libros/{id}/editar(id=${libro.id})}">edición de la ficha</a>.</p></div></div>
+  </section>
+
+  <section th:if="${seccion == 'auditoria'}" class="report-panel super-audit">
+    <div class="report-toolbar"><div><span class="eyebrow">TRAZABILIDAD DE LA BIBLIOTECA</span><h2>Registro de actividad</h2><p><span th:text="${resultado.total}"></span> registros encontrados</p></div><a class="btn" th:href="@{/superadmin/auditoria/excel(q=${q})}"><i class="bi bi-file-earmark-spreadsheet" aria-hidden="true"></i> Descargar Excel</a></div>
+    <form class="super-search report-search" method="get"><input name="q" th:value="${q}" maxlength="200" placeholder="Buscar responsable, acción o motivo" aria-label="Buscar en auditoría"><button class="btn secondary" type="submit">Buscar</button></form>
+    <p class="report-note">Registro de solo lectura, ordenado por identificador. Los eventos automáticos o anteriores sin responsable identificado aparecen como «Sistema / registro anterior».</p>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Registro de auditoría"><table><thead><tr><th scope="col" th:each="columna : ${columnas}" th:text="${columna}"></th></tr></thead><tbody><tr th:each="f : ${resultado.filas}"><td th:each="valor : ${f.texto}" th:text="${valor}"></td></tr></tbody></table><div class="empty" th:if="${#lists.isEmpty(resultado.filas)}">No hay registros para esta búsqueda.</div></div>
+    <nav class="page-actions" aria-label="Páginas de auditoría"><a class="btn secondary" th:if="${resultado.pagina > 0}" th:href="@{/superadmin/auditoria(q=${q},pagina=${resultado.pagina - 1})}">← Anterior</a><span class="meta" th:text="'Página ' + ${resultado.pagina + 1}"></span><a class="btn secondary" th:if="${(resultado.pagina + 1) * resultado.tamano < resultado.total}" th:href="@{/superadmin/auditoria(q=${q},pagina=${resultado.pagina + 1})}">Siguiente →</a></nav>
+  </section>
+</main><footer th:replace="~{fragments :: pie}"></footer>
+</body></html>

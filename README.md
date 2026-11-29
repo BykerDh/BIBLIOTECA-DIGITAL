@@ -17,9 +17,9 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\run-local.ps1
 
 3. Abre `http://localhost:8080`. La base se administra en `http://localhost/phpmyadmin`.
 4. La primera ejecución configura `biblioteca_digital`, una cuenta SQL exclusiva de la aplicación y el archivo local `.local.env.ps1`. Flyway crea o actualiza las tablas.
-5. Las credenciales iniciales del administrador están en `.local.env.ps1`. Este archivo es privado y está excluido de Git.
+5. Las credenciales iniciales del administrador y del superadministrador están en `.local.env.ps1`. Este archivo es privado y está excluido de Git. Busca `LIBRARY_ADMIN_EMAIL` / `LIBRARY_ADMIN_PASSWORD` o `LIBRARY_SUPERADMIN_EMAIL` / `LIBRARY_SUPERADMIN_PASSWORD`.
 
-Si MariaDB ya tiene la cuenta `biblioteca_proyecto_app`, el instalador se detiene para protegerla. En ese caso, configura las variables `DB_URL`, `DB_USER`, `DB_PASSWORD`, `LIBRARY_ADMIN_EMAIL` y `LIBRARY_ADMIN_PASSWORD` para tu instalación.
+Si MariaDB ya tiene la cuenta `biblioteca_proyecto_app`, el instalador se detiene para protegerla. En ese caso, configura las variables `DB_URL`, `DB_USER`, `DB_PASSWORD`, `LIBRARY_ADMIN_EMAIL`, `LIBRARY_ADMIN_PASSWORD`, `LIBRARY_SUPERADMIN_EMAIL` y `LIBRARY_SUPERADMIN_PASSWORD` para tu instalación. El arranque completa las credenciales de superadministración de una instalación anterior que aún no las tenga, sin sustituir las existentes.
 
 Para detener la aplicación usa `Ctrl+C` en la terminal donde la ejecutaste. Si el puerto 8080 está ocupado, comprueba primero si la biblioteca ya está abierta; evita ejecutar dos copias en el mismo puerto.
 
@@ -33,15 +33,25 @@ Para detener la aplicación usa `Ctrl+C` en la terminal donde la ejecutaste. Si 
 - **Planes:** selección y renovación del plan según sus límites y beneficios.
 - **Administración:** cinco pestañas para libros, préstamos, reservas, recomendaciones y suscripciones. Cada una permite buscar y descargar un reporte Excel con todos los resultados filtrados.
 - **Gestión del catálogo:** creación y edición de fichas, carga de archivos, clonación, historial de cambios, organización de colecciones y resumen de disponibilidad.
+- **Superadministración:** panel exclusivo en `/superadmin` para gestionar roles y estados de cuentas, configurar reglas de planes, cambiar licencias y acceso de libros, retirar libros y consultar/exportar la auditoría.
 
 Las recomendaciones del reporte administrativo corresponden al último resultado generado para cada usuario al visitar Inicio o Para ti.
+
+La base de datos admite una sola cuenta de superadministración. No puede suspenderse ni cambiar su rol desde la aplicación. El registro público siempre crea usuarios normales. Los cambios de rol, suspensión y contraseña revocan las sesiones previas; los cambios sensibles registran su responsable. Las reglas nuevas de préstamo no alteran las fechas de vencimiento ya concedidas.
+
+Para cambiar una contraseña privilegiada desde la terminal local se pide la nueva clave de forma oculta:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\cambiar-clave-admin.ps1
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\cambiar-clave-admin.ps1 -Rol SUPERADMIN
+```
 
 ## Organización
 
 - `src/main/java/com/biblioteca`: código de la aplicación.
 - `patterns/creational`: Singleton, Factory Method, Abstract Factory, Prototype y Builder.
 - `patterns/structural`: Adapter, Bridge, Composite, Decorator, Facade, Flyweight y Proxy.
-- `patterns/behavioral`: Iterator, Mediator, Memento, Observer, State y Visitor.
+- `patterns/behavioral`: Iterator, Mediator, Memento, Observer, State, Visitor, Command, Strategy y Template Method.
 - `src/main/resources/templates` y `static`: pantallas, estilos, iconos y lector.
 - `src/main/resources/static/vendor/foliate`: lector EPUB/MOBI y sus licencias; funciona con recursos locales.
 - `src/main/resources/db/migration`: migraciones de MariaDB con Flyway.
@@ -82,9 +92,12 @@ Las ediciones conservan su licencia y procedencia. Project Gutenberg las clasifi
 - **Iterator:** recorre una colección y sus subcolecciones para mostrar libros paginados sin duplicados.
 - **Mediator:** coordina el aviso al primer usuario en espera cuando una devolución o cancelación deja cupo.
 - **Memento:** permite deshacer hasta diez cambios descriptivos de una ficha. No revierte archivos, ISBN, licencias ni préstamos.
-- **Observer:** comunica los eventos de circulación a los componentes de notificación y auditoría.
+- **Observer:** comunica eventos de circulación y gobierno de cuentas a los componentes de notificación y auditoría.
 - **State:** representa préstamos vigentes, vencidos y devueltos y sus operaciones permitidas.
 - **Visitor:** genera el resumen del catálogo, sus formatos y los libros sin archivo disponible.
+- **Command:** encapsula préstamos, devoluciones, reservas, cancelaciones y cambios de rol o estado de cuentas.
+- **Strategy:** elige recomendaciones personalizadas o mejor valoradas según la información disponible del lector.
+- **Template Method:** comparte el procedimiento de consulta y exportación Excel entre los cinco reportes administrativos y la auditoría exclusiva del superadministrador.
 
 ## Pruebas
 

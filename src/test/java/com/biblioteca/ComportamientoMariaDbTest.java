@@ -27,6 +27,7 @@ class ComportamientoMariaDbTest {
     @Autowired BibliotecaRepository repo;
     @Autowired PrestamoReservaService circulacion;
     @Autowired WebApplicationContext context;
+    @Autowired org.springframework.jdbc.core.JdbcTemplate jdbc;
 
     private long libro() { return catalogo.crear("Prueba original","Autor","Prueba","es","Original",null,null,90,"BASICO",1); }
     private void editar(long id,long version,String titulo,int licencias) {
@@ -88,9 +89,10 @@ class ComportamientoMariaDbTest {
         long u=usuario();String email=repo.usuarioPorId(u).email();
         var mvc=MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
         mvc.perform(get("/admin/libros/"+id+"/editar").with(user(email).roles("USER"))).andExpect(status().isForbidden());
+        jdbc.update("UPDATE usuarios SET rol='ADMIN' WHERE id=?",u);
         mvc.perform(get("/admin/libros/"+id+"/editar").with(user(email).roles("ADMIN")))
                 .andExpect(status().isOk()).andExpect(content().string(org.hamcrest.Matchers.containsString("Historial de la ficha")));
-        mvc.perform(get("/colecciones/"+raiz+"/libros").with(user(email))).andExpect(status().isOk())
+        mvc.perform(get("/colecciones/"+raiz+"/libros").with(user(email).roles("ADMIN"))).andExpect(status().isOk())
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("Prueba original")));
         mvc.perform(post("/admin/libros/guardar").with(user(email).roles("ADMIN")).with(csrf())
                 .param("id",Long.toString(id)).param("version","0").param("titulo","Version web")

@@ -173,10 +173,22 @@ public class BibliotecaRepository {
         for (int i=0;i<libros.size();i++) jdbc.update("INSERT INTO recomendaciones_usuario(usuario_id,libro_id,posicion,generada_en) VALUES(?,?,?,?)",userId,libros.get(i).id(),i+1,Timestamp.valueOf(fecha));
     }
     public List<Libro> recomendar(long userId,String genero,String termino,boolean completo) {
-        return jdbc.query("SELECT l.* FROM libros l WHERE l.activo=TRUE AND (? OR l.acceso_minimo='BASICO') AND NOT EXISTS (SELECT 1 FROM prestamos p WHERE p.usuario_id=? AND p.libro_id=l.id) ORDER BY (CASE WHEN l.genero=? THEN 4 ELSE 0 END + CASE WHEN LOWER(l.titulo) LIKE ? OR LOWER(l.autor) LIKE ? THEN 2 ELSE 0 END + COALESCE((SELECT AVG(v.puntos) FROM valoraciones v WHERE v.libro_id=l.id),0)) DESC,l.creado_en DESC LIMIT 12",LIBRO,completo,userId,genero,"%"+termino.toLowerCase()+"%","%"+termino.toLowerCase()+"%");
+        String patron="%"+termino.toLowerCase(java.util.Locale.ROOT)+"%";
+        return jdbc.query(BASE_RECOMENDACIONES+" ORDER BY (CASE WHEN l.genero=? THEN 4 ELSE 0 END + CASE WHEN ?<>'' AND (LOWER(l.titulo) LIKE ? OR LOWER(l.autor) LIKE ?) THEN 2 ELSE 0 END + COALESCE((SELECT AVG(v.puntos) FROM valoraciones v WHERE v.libro_id=l.id),0)) DESC,l.creado_en DESC,l.id DESC LIMIT 12",LIBRO,completo,userId,genero,termino,patron,patron);
+    }
+    private static final String BASE_RECOMENDACIONES="SELECT l.* FROM libros l WHERE l.activo=TRUE AND (? OR l.acceso_minimo='BASICO') AND NOT EXISTS (SELECT 1 FROM prestamos p WHERE p.usuario_id=? AND p.libro_id=l.id)";
+    public List<Libro> recomendarMejorValorados(long userId,boolean completo) {
+        // Las dos estrategias comparten las restricciones de acceso y exclusion de libros ya prestados.
+        return jdbc.query(BASE_RECOMENDACIONES+" ORDER BY COALESCE((SELECT AVG(v.puntos) FROM valoraciones v WHERE v.libro_id=l.id),0) DESC,(SELECT COUNT(*) FROM valoraciones v WHERE v.libro_id=l.id) DESC,l.creado_en DESC,l.id DESC LIMIT 12",LIBRO,completo,userId);
     }
     public List<Coleccion> colecciones() { return jdbc.query("SELECT * FROM colecciones ORDER BY nombre",COLECCION); }
     public long crearColeccion(String nombre,Long padreId) { return insert("INSERT INTO colecciones(nombre,padre_id) VALUES(?,?)",nombre,padreId); }
     public void agregarColeccionLibro(long collectionId,long bookId) { jdbc.update("INSERT IGNORE INTO coleccion_libros(coleccion_id,libro_id) VALUES(?,?)",collectionId,bookId); }
-    public void auditar(Long userId,String accion,String entidad,Long entityId) { jdbc.update("INSERT INTO auditoria(usuario_id,accion,entidad,entidad_id,fecha) VALUES(?,?,?,?,?)",userId,accion,entidad,entityId,Timestamp.valueOf(LocalDateTime.now())); }
+    public void auditar(Long userId,String accion,String entidad,Long entityId) {
+        if(userId==null) {
+            var auth=org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+            if(auth!=null && auth.isAuthenticated() && !(auth instanceof org.springframework.security.authentication.AnonymousAuthenticationToken))
+                userId=usuarioPorEmail(auth.getName()).map(Usuario::id).orElse(null);
+        }
+        jdbc.update("INSERT INTO auditoria(usuario_id,accion,entidad,entidad_id,fecha) VALUES(?,?,?,?,?)",userId,accion,entidad,entityId,Timestamp.valueOf(LocalDateTime.now())); }
 }

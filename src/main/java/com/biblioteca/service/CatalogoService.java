@@ -187,13 +187,13 @@ public class CatalogoService {
     public long crearColeccion(String nombre,Long padreId) {
         if (nombre==null || nombre.isBlank()) throw new IllegalArgumentException("Nombre obligatorio");
         if (padreId!=null && repo.colecciones().stream().noneMatch(c -> c.id()==padreId)) throw new IllegalArgumentException("Coleccion padre no encontrada");
-        return repo.crearColeccion(nombre.trim(),padreId);
+        long id=repo.crearColeccion(nombre.trim(),padreId);repo.auditar(null,"CREAR_COLECCION","COLECCION",id);return id;
     }
     @Transactional
     public void agregarLibro(long coleccionId,long libroId) {
         repo.libro(libroId);
         if (repo.colecciones().stream().noneMatch(c -> c.id()==coleccionId)) throw new IllegalArgumentException("Coleccion no encontrada");
-        repo.agregarColeccionLibro(coleccionId,libroId);
+        repo.agregarColeccionLibro(coleccionId,libroId);repo.auditar(null,"ASIGNAR_COLECCION","LIBRO",libroId);
     }
     @Transactional(readOnly=true)
     public List<ColeccionNodo> arbolColecciones() {

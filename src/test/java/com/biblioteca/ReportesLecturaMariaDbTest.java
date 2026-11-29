@@ -43,6 +43,7 @@ class ReportesLecturaMariaDbTest {
     private long libro(String titulo) {return catalogo.crear(titulo,"Autor","Prueba","es","Descripcion",null,null,80,"BASICO",1);}
     @Test void administradorVeCincoPestanasYDescargaCincoExcelsValidos() throws Exception {
         String email=repo.usuarioPorId(usuario()).email();var mvc=mvc();
+        jdbc.update("UPDATE usuarios SET rol='ADMIN' WHERE email=?",email);
         for(Seccion s:Seccion.values()) {
             mvc.perform(get("/admin/gestion/"+s.ruta()).with(user(email).roles("ADMIN"))).andExpect(status().isOk()).andExpect(content().string(org.hamcrest.Matchers.containsString("Descargar Excel")));
             byte[] bytes=mvc.perform(get("/admin/gestion/"+s.ruta()+"/excel").with(user(email).roles("ADMIN")))
